@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Word Sprint | كلمة في السريع</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at top right, #1e1b4b 0%, #0f172a 55%, #020617 100%);
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .font-en {
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      direction: ltr;
+      unicode-bidi: isolate;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-6px); }
+      80% { transform: translateX(6px); }
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.75); opacity: 0; }
+      70% { transform: scale(1.06); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
+      50% { box-shadow: 0 0 28px rgba(129, 140, 248, 0.45); }
+    }
+
+    .animate-shake { animation: shake 0.42s cubic-bezier(.36,.07,.19,.97) both; }
+    .animate-pop { animation: popIn 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+
+    .tile-shadow {
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.85), 0 6px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+    }
+    .tile-shadow:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(15, 23, 42, 0.85), 0 2px 4px rgba(0, 0, 0, 0.3); }
+
+    .btn-3d {
+      box-shadow: 0 4px 0 rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 60; }
+
+    .custom-scroll::-webkit-scrollbar { width: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); border-radius: 99px; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.6); border-radius: 99px; }
+
+    .glass-card {
+      background: rgba(30, 41, 59, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confetti-canvas"></canvas>
+
+  <main id="app" class="relative flex-1 flex flex-col w-full max-w-md mx-auto h-full overflow-hidden">
+    <!-- START SCREEN -->
+    <section id="screen-start" class="flex-1 flex flex-col justify-between p-5 pb-4 overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2 bg-slate-800/80 border border-slate-700/60 px-3 py-1.5 rounded-full">
+          <span class="text-amber-400 text-lg">🏆</span>
+          <span class="text-xs text-slate-300">أعلى نتيجة:</span>
+          <span id="start-best-score" class="font-en font-extrabold text-amber-300 text-sm">0</span>
+        </div>
+
+        <button id="btn-sound-toggle" type="button" aria-label="تبديل الصوت"
+          class="flex items-center justify-center w-10 h-10 rounded-full bg-slate-800/80 border border-slate-700/60 text-slate-200 hover:bg-slate-700 transition">
+          <span id="sound-icon" class="text-lg">🔊</span>
+        </button>
+      </div>
+
+      <div class="text-center my-4">
+        <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-gradient-to-br from-sky-400 via-indigo-500 to-purple-600 shadow-lg mb-4" style="animation: pulseGlow 3s infinite;">
+          <span class="text-4xl">⚡</span>
+        </div>
+        <h1 class="text-3xl font-black tracking-tight text-white">كلمة في السريع</h1>
+        <p class="font-en text-sky-400 font-extrabold text-sm tracking-widest uppercase mt-1">Word Sprint</p>
+        <p class="text-slate-300 text-sm mt-3 leading-relaxed max-w-xs mx-auto">
+          رتّب الحروف الإنجليزية لتطابق المعنى العربي قبل انتهاء الوقت، واجمع النقاط وتعلّم النطق والأمثلة!
+        </p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 my-2">
+        <p class="text-xs font-bold text-slate-300 mb-3 text-center">اختر المستوى:</p>
+        <div class="grid grid-cols-3 gap-2" id="difficulty-selector">
+          <button type="button" data-level="beginner"
+            class="diff-btn flex flex-col items-center py-2.5 px-2 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 text-white transition">
+            <span class="text-lg mb-0.5">🌱</span>
+            <span class="text-xs font-bold">مبتدئ</span>
+            <span class="text-[10px] text-emerald-200 font-en mt-0.5">50 كلمة · 20s</span>
+          </button>
+          <button type="button" data-level="intermediate"
+            class="diff-btn flex flex-col items-center py-2.5 px-2 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-500 transition">
+            <span class="text-lg mb-0.5">🔥</span>
+            <span class="text-xs font-bold">متوسط</span>
+            <span class="text-[10px] text-slate-400 font-en mt-0.5">50 كلمة · 25s</span>
+          </button>
+          <button type="button" data-level="advanced"
+            class="diff-btn flex flex-col items-center py-2.5 px-2 rounded-xl border-2 border-slate-700 bg-slate-800/60 text-slate-300 hover:border-slate-500 transition">
+            <span class="text-lg mb-0.5">🚀</span>
+            <span class="text-xs font-bold">متقدم</span>
+            <span class="text-[10px] text-slate-400 font-en mt-0.5">50 كلمة · 30s</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-3 mb-1">
+        <button id="btn-start-game" type="button"
+          class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-extrabold text-lg tracking-wide flex items-center justify-center gap-2">
+          <span>ابدأ اللعب</span>
+          <span class="text-xl">🎮</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="screen-game" class="hidden flex-1 flex flex-col justify-between px-4 pt-3 pb-3 h-full overflow-hidden">
+      <div>
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <button id="btn-home" type="button" aria-label="الرئيسية"
+            class="w-9 h-9 rounded-xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-slate-300 hover:text-white transition">
+            🏠
+          </button>
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/60 px-2.5 py-1 rounded-xl">
+              <span class="text-sky-400 text-xs font-bold">النقاط</span>
+              <span id="hud-score" class="font-en font-extrabold text-white text-sm">0</span>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-800/90 border border-slate-700/60 px-2.5 py-1 rounded-xl">
+              <span class="text-amber-400 text-xs">🔥</span>
+              <span id="hud-streak" class="font-en font-extrabold text-amber-300 text-sm">0</span>
+            </div>
+          </div>
+          <div id="hud-lives" class="flex items-center gap-0.5 text-lg">❤️❤️❤️</div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <div class="flex-1 h-2.5 bg-slate-800 rounded-full overflow-hidden border border-slate-700/50">
+            <div id="timer-bar" class="h-full bg-gradient-to-l from-emerald-400 to-sky-400 rounded-full transition-all duration-100 ease-linear" style="width: 100%;"></div>
+          </div>
+          <span id="timer-text" class="font-en font-extrabold text-xs text-slate-200 w-8 text-center">20s</span>
+        </div>
+      </div>
+
+      <div id="word-card" class="glass-card rounded-3xl p-4 my-2 flex flex-col items-center justify-center relative shadow-xl">
+        <div class="flex items-center gap-2 mb-2">
+          <span id="word-category" class="px-3 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/25 text-indigo-200 border border-indigo-400/30">يوميات</span>
+          <span id="word-progress" class="font-en text-[11px] font-bold text-slate-400">1 / 50</span>
+        </div>
+        <h2 id="word-meaning" class="text-3xl sm:text-4xl font-black text-white text-center my-2 leading-tight">تفاحة</h2>
+        <p id="status-toast" class="text-xs font-bold text-slate-400 h-4 mt-1 transition-all"></p>
+        <div id="answer-slots" class="font-en flex flex-wrap justify-center gap-1.5 sm:gap-2 mt-3 w-full" dir="ltr"></div>
+      </div>
+
+      <div class="flex flex-col justify-center my-1">
+        <div id="letter-pool" class="font-en flex flex-wrap justify-center gap-2 min-h-[68px] items-center px-1" dir="ltr"></div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2 mt-2 mb-1">
+        <button id="btn-clear" type="button" class="btn-3d py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 font-bold text-xs flex items-center justify-center gap-1">
+          <span>مسح</span><span>↩️</span>
+        </button>
+        <button id="btn-shuffle" type="button" class="btn-3d py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 font-bold text-xs flex items-center justify-center gap-1">
+          <span>خلط</span><span>🔀</span>
+        </button>
+        <button id="btn-hint" type="button" class="btn-3d py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1">
+          <span>تلميح</span><span class="bg-slate-950/20 px-1.5 py-0.5 rounded-full font-en text-[11px]" id="hint-count">2</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- GAME OVER SCREEN -->
+    <section id="screen-gameover" class="hidden flex-1 flex flex-col justify-between p-4 pb-3 overflow-hidden">
+      <div class="text-center mt-1">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-400/30 mb-2">
+          <span class="text-3xl">🏁</span>
+        </div>
+        <h2 class="text-2xl font-black text-white">انتهت الجولة!</h2>
+        <p class="text-xs text-slate-400 mt-0.5">أحسنت، كل كلمة بتتعلمها بتقربك للإنجليزية أكتر</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 my-3">
+        <div class="glass-card rounded-2xl p-3 text-center">
+          <span class="text-xs text-slate-400 block">نتيجتك</span>
+          <span id="go-score" class="font-en text-2xl font-black text-sky-400">0</span>
+        </div>
+        <div class="glass-card rounded-2xl p-3 text-center">
+          <span class="text-xs text-slate-400 block">أعلى نتيجة</span>
+          <span id="go-best" class="font-en text-2xl font-black text-amber-400">0</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-0 overflow-hidden mb-3">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-200">كلمات تعلّمتها في الجولة:</span>
+          <span id="go-learned-count" class="font-en text-xs font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <div id="go-learned-list" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1"></div>
+      </div>
+
+      <div class="flex gap-2">
+        <button id="btn-go-home" type="button" class="btn-3d py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 font-bold text-sm">الرئيسية</button>
+        <button id="btn-play-again" type="button" class="btn-3d flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base flex items-center justify-center gap-2">
+          <span>العب مرة تانية</span><span>🔄</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SUCCESS MODAL -->
+    <div id="modal-success" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
+      <div class="glass-card w-full max-w-sm rounded-3xl p-5 text-center border border-emerald-400/30 shadow-2xl animate-pop">
+        <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 text-3xl mb-2">✅</div>
+        <h3 class="text-xl font-black text-emerald-400">إجابة صحيحة!</h3>
+        <div class="flex items-center justify-center gap-2 mt-2">
+          <span id="fb-word" class="font-en text-2xl font-black text-white tracking-wider">APPLE</span>
+          <button id="btn-speak-fb" type="button" aria-label="استمع للنطق" class="w-9 h-9 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center hover:bg-sky-500/30 transition">🔊</button>
+        </div>
+        <p id="fb-meaning" class="text-sm font-bold text-slate-300 mt-0.5">تفاحة</p>
+        <div class="bg-slate-900/70 rounded-2xl p-3 mt-3 text-right border border-slate-700/60">
+          <p class="text-[11px] text-sky-400 font-bold mb-1">مثال:</p>
+          <p id="fb-example-en" class="font-en text-sm font-semibold text-white text-left"></p>
+          <p id="fb-example-ar" class="text-xs text-slate-300 mt-1"></p>
+        </div>
+        <div class="flex items-center justify-center gap-2 mt-3 mb-4">
+          <span id="fb-points" class="font-en text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full">+10</span>
+        </div>
+        <button id="btn-next-word" type="button" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-base">الكلمة التالية ⬅️</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const WORD_BANK = {
+      beginner: [
+        { word: "CAT", meaning: "قطة", category: "حيوانات", en: "The cat is sleeping on the sofa.", ar: "القطة تنام على الأريكة." },
+        { word: "DOG", meaning: "كلب", category: "حيوانات", en: "The dog loves to run outside.", ar: "الكلب يحب الجري في الخارج." },
+        { word: "SUN", meaning: "شمس", category: "طبيعة", en: "The sun is very bright today.", ar: "الشمس ساطعة جداً اليوم." },
+        { word: "SKY", meaning: "سماء", category: "طبيعة", en: "The sky is clear and blue.", ar: "السماء صافية وزرقاء." },
+        { word: "CAR", meaning: "سيارة", category: "مواصلات", en: "He drives a red car.", ar: "هو يقود سيارة حمراء." },
+        { word: "PEN", meaning: "قلم", category: "تعليم", en: "Can I borrow your pen?", ar: "هل يمكنني استعارة قلمك؟" },
+        { word: "CUP", meaning: "كوب", category: "أدوات", en: "She wants a cup of tea.", ar: "هي تريد كوباً من الشاي." },
+        { word: "KEY", meaning: "مفتاح", category: "يوميات", en: "I lost my house key.", ar: "أضعت مفتاح منزلي." },
+        { word: "BOX", meaning: "صندوق", category: "أدوات", en: "The books are in the box.", ar: "الكتب داخل الصندوق." },
+        { word: "HAT", meaning: "قبعة", category: "ملابس", en: "Wear a hat in the sun.", ar: "ارتدِ قبعة في الشمس." },
+        { word: "RED", meaning: "أحمر", category: "ألوان", en: "I like the red shirt.", ar: "أحب القميص الأحمر." },
+        { word: "EYE", meaning: "عين", category: "جسم", en: "Close your eye for a second.", ar: "أغلق عينك لثانية." },
+        { word: "BOOK", meaning: "كتاب", category: "تعليم", en: "This book is easy to read.", ar: "هذا الكتاب سهل القراءة." },
+        { word: "HOME", meaning: "بيت", category: "أماكن", en: "Let's go home early.", ar: "هيا نذهب إلى البيت مبكراً." },
+        { word: "TIME", meaning: "وقت", category: "يوميات", en: "What time is it now?", ar: "كم الساعة الآن؟" },
+        { word: "PLAY", meaning: "يلعب", category: "أفعال", en: "Kids love to play outside.", ar: "الأطفال يحبون اللعب بالخارج." },
+        { word: "DOOR", meaning: "باب", category: "أماكن", en: "Please close the door.", ar: "من فضلك أغلق الباب." },
+        { word: "FISH", meaning: "سمكة", category: "حيوانات", en: "We ate fresh fish for lunch.", ar: "أكلنا سمكاً طازجاً على الغداء." },
+        { word: "BIRD", meaning: "طائر", category: "حيوانات", en: "A small bird is singing.", ar: "طائر صغير يغني." },
+        { word: "TREE", meaning: "شجرة", category: "طبيعة", en: "There is a tall tree here.", ar: "توجد شجرة طويلة هنا." },
+        { word: "MILK", meaning: "حليب", category: "طعام", en: "Drink a glass of milk.", ar: "اشرب كوباً من الحليب." },
+        { word: "FOOD", meaning: "طعام", category: "طعام", en: "The food tastes amazing.", ar: "الطعام مذاقه رائع." },
+        { word: "LOVE", meaning: "حب", category: "مشاعر", en: "I love my family so much.", ar: "أحب عائلتي كثيراً." },
+        { word: "WORK", meaning: "عمل", category: "يوميات", en: "I start work at nine.", ar: "أبدأ العمل في التاسعة." },
+        { word: "CITY", meaning: "مدينة", category: "أماكن", en: "Cairo is a busy city.", ar: "القاهرة مدينة مزدحمة." },
+        { word: "ROAD", meaning: "طريق", category: "مواصلات", en: "Watch the road ahead.", ar: "انتبه للطريق أمامك." },
+        { word: "HAND", meaning: "يد", category: "جسم", en: "Wash your hand before eating.", ar: "اغسل يدك قبل الأكل." },
+        { word: "STAR", meaning: "نجمة", category: "طبيعة", en: "I saw a bright star tonight.", ar: "رأيت نجمة لامعة الليلة." },
+        { word: "MOON", meaning: "قمر", category: "طبيعة", en: "The moon is full tonight.", ar: "القمر بدر الليلة." },
+        { word: "RAIN", meaning: "مطر", category: "طبيعة", en: "I love the sound of rain.", ar: "أحب صوت المطر." },
+        { word: "WIND", meaning: "رياح", category: "طبيعة", en: "The wind is strong today.", ar: "الرياح قوية اليوم." },
+        { word: "FIRE", meaning: "نار", category: "طبيعة", en: "Stay away from the fire.", ar: "ابتعد عن النار." },
+        { word: "COLD", meaning: "بارد", category: "صفات", en: "The water is very cold.", ar: "الماء بارد جداً." },
+        { word: "WARM", meaning: "دافئ", category: "صفات", en: "This jacket keeps me warm.", ar: "هذا الجاكيت يبقيني دافئاً." },
+        { word: "GOOD", meaning: "جيد", category: "صفات", en: "That is a good idea.", ar: "تلك فكرة جيدة." },
+        { word: "FAST", meaning: "سريع", category: "صفات", en: "This train is very fast.", ar: "هذا القطار سريع جداً." },
+        { word: "SLOW", meaning: "بطيء", category: "صفات", en: "The internet is slow today.", ar: "الإنترنت بطيء اليوم." },
+        { word: "OPEN", meaning: "يفتح", category: "أفعال", en: "Open the window please.", ar: "افتح الشباك من فضلك." },
+        { word: "STOP", meaning: "يتوقف", category: "أفعال", en: "Stop at the red light.", ar: "توقف عند الإشارة الحمراء." },
+        { word: "HELP", meaning: "يساعد", category: "أفعال", en: "Can you help me please?", ar: "هل يمكنك مساعدتي من فضلك؟" },
+        { word: "READ", meaning: "يقرأ", category: "أفعال", en: "I read every evening.", ar: "أقرأ كل مساء." },
+        { word: "NAME", meaning: "اسم", category: "يوميات", en: "What is your name?", ar: "ما هو اسمك؟" },
+        { word: "YEAR", meaning: "سنة", category: "زمن", en: "Happy new year to you!", ar: "سنة جديدة سعيدة لك!" },
+        { word: "WEEK", meaning: "أسبوع", category: "زمن", en: "See you next week.", ar: "أراك الأسبوع القادم." },
+        { word: "BLUE", meaning: "أزرق", category: "ألوان", en: "She has a blue bag.", ar: "لديها حقيبة زرقاء." },
+        { word: "GOLD", meaning: "ذهب", category: "أشياء", en: "She wears a gold ring.", ar: "هي ترتدي خاتماً من الذهب." },
+        { word: "KING", meaning: "ملك", category: "أشخاص", en: "The king lives in a palace.", ar: "يعيش الملك في قصر." },
+        { word: "CAKE", meaning: "كعكة", category: "طعام", en: "We made a birthday cake.", ar: "صنعنا كعكة عيد ميلاد." },
+        { word: "BALL", meaning: "كرة", category: "رياضة", en: "Kick the ball to me.", ar: "اركل الكرة نحوي." },
+        { word: "GAME", meaning: "لعبة", category: "ترفيه", en: "This game is very fun.", ar: "هذه اللعبة ممتعة جداً." }
+      ],
+      intermediate: [
+        { word: "WATER", meaning: "ماء", category: "يوميات", en: "Drink plenty of water daily.", ar: "اشرب الكثير من الماء يومياً." },
+        { word: "HOUSE", meaning: "منزل", category: "أماكن", en: "Our house has a nice view.", ar: "منزلنا له إطلالة جميلة." },
+        { word: "SCHOOL", meaning: "مدرسة", category: "تعليم", en: "We walk to school together.", ar: "نمشي إلى المدرسة معاً." },
+        { word: "FRIEND", meaning: "صديق", category: "أشخاص", en: "He is my loyal friend.", ar: "هو صديقي الوفي." },
+        { word: "MUSIC", meaning: "موسيقى", category: "فنون", en: "I enjoy calm music.", ar: "أستمتع بالموسيقى الهادئة." },
+        { word: "MONEY", meaning: "مال", category: "يوميات", en: "Save your money wisely.", ar: "وفر مالك بحكمة." },
+        { word: "PHONE", meaning: "هاتف", category: "تقنية", en: "My phone battery is low.", ar: "بطارية هاتفي منخفضة." },
+        { word: "TABLE", meaning: "طاولة", category: "أثاث", en: "Put the plate on the table.", ar: "ضع الطبق على الطاولة." },
+        { word: "CHAIR", meaning: "كرسي", category: "أثاث", en: "Please take a chair.", ar: "من فضلك اجلس على كرسي." },
+        { word: "LIGHT", meaning: "ضوء", category: "يوميات", en: "Turn on the room light.", ar: "شغل ضوء الغرفة." },
+        { word: "NIGHT", meaning: "ليل", category: "زمن", en: "Good night and sweet dreams.", ar: "تصبح على خير وأحلام سعيدة." },
+        { word: "HAPPY", meaning: "سعيد", category: "مشاعر", en: "I feel happy today.", ar: "أشعر بالسعادة اليوم." },
+        { word: "SMILE", meaning: "يبتسم", category: "أفعال", en: "A smile costs nothing.", ar: "الابتسامة لا تكلف شيئاً." },
+        { word: "HEART", meaning: "قلب", category: "جسم", en: "She has a kind heart.", ar: "لديها قلب طيب." },
+        { word: "BRAIN", meaning: "دماغ", category: "جسم", en: "Reading keeps your brain active.", ar: "القراءة تحافظ على نشاط دماغك." },
+        { word: "DREAM", meaning: "حلم", category: "أهداف", en: "Never give up on your dream.", ar: "لا تتخلَّ أبداً عن حلمك." },
+        { word: "STORY", meaning: "قصة", category: "تعليم", en: "Tell me a short story.", ar: "احكِ لي قصة قصيرة." },
+        { word: "WORLD", meaning: "عالم", category: "عام", en: "Travel helps you see the world.", ar: "السفر يساعدك على رؤية العالم." },
+        { word: "EARTH", meaning: "أرض", category: "طبيعة", en: "We must protect planet Earth.", ar: "يجب أن نحمي كوكب الأرض." },
+        { word: "BEACH", meaning: "شاطئ", category: "سفر", en: "We spent the day at the beach.", ar: "قضينا اليوم على الشاطئ." },
+        { word: "RIVER", meaning: "نهر", category: "طبيعة", en: "The Nile is a long river.", ar: "النيل نهر طويل." },
+        { word: "GREEN", meaning: "أخضر", category: "ألوان", en: "The grass is very green.", ar: "العشب أخضر جداً." },
+        { word: "BLACK", meaning: "أسود", category: "ألوان", en: "He wore a black suit.", ar: "ارتدى بدلة سوداء." },
+        { word: "WHITE", meaning: "أبيض", category: "ألوان", en: "White clouds fill the sky.", ar: "السحب البيضاء تملأ السماء." },
+        { word: "SWEET", meaning: "حلو", category: "صفات", en: "This orange is very sweet.", ar: "هذه البرتقالة حلوة جداً." },
+        { word: "BREAD", meaning: "خبز", category: "طعام", en: "I bought warm bread.", ar: "اشتريت خبزاً دافئاً." },
+        { word: "APPLE", meaning: "تفاحة", category: "طعام", en: "An apple a day is healthy.", ar: "تفاحة في اليوم صحية." },
+        { word: "ORANGE", meaning: "برتقالة", category: "طعام", en: "Fresh orange juice is great.", ar: "عصير البرتقال الطازج رائع." },
+        { word: "COFFEE", meaning: "قهوة", category: "طعام", en: "He drinks coffee every morning.", ar: "يشرب القهوة كل صباح." },
+        { word: "TRAVEL", meaning: "يسافر", category: "سفر", en: "I love to travel abroad.", ar: "أحب السفر إلى الخارج." },
+        { word: "TRAIN", meaning: "قطار", category: "مواصلات", en: "The train arrives at six.", ar: "يصل القطار في السادسة." },
+        { word: "PLANE", meaning: "طائرة", category: "مواصلات", en: "Our plane took off on time.", ar: "أقلعت طائرتنا في الوقت المحدد." },
+        { word: "HOTEL", meaning: "فندق", category: "سفر", en: "We booked a quiet hotel.", ar: "حجزنا فندقاً هادئاً." },
+        { word: "MARKET", meaning: "سوق", category: "أماكن", en: "Let's shop at the market.", ar: "هيا نتسوق في السوق." },
+        { word: "GARDEN", meaning: "حديقة", category: "طبيعة", en: "Kids play in the garden.", ar: "الأطفال يلعبون في الحديقة." },
+        { word: "FLOWER", meaning: "زهرة", category: "طبيعة", en: "This flower smells lovely.", ar: "رائحة هذه الزهرة جميلة." },
+        { word: "SUMMER", meaning: "صيف", category: "فصول", en: "We swim in the summer.", ar: "نسبح في الصيف." },
+        { word: "WINTER", meaning: "شتاء", category: "فصول", en: "Winter nights are long.", ar: "ليالي الشتاء طويلة." },
+        { word: "SPRING", meaning: "ربيع", category: "فصول", en: "Flowers bloom in spring.", ar: "تتفتح الأزهار في الربيع." },
+        { word: "WINDOW", meaning: "نافذة", category: "أثاث", en: "The window faces the park.", ar: "النافذة تطل على الحديقة." },
+        { word: "MIRROR", meaning: "مرآة", category: "أثاث", en: "She looked in the mirror.", ar: "نظرت في المرآة." },
+        { word: "POCKET", meaning: "جيب", category: "ملابس", en: "Keys are in my pocket.", ar: "المفاتيح في جيبي." },
+        { word: "JACKET", meaning: "سترة", category: "ملابس", en: "Bring a jacket with you.", ar: "أحضر معك سترة." },
+        { word: "SHOES", meaning: "حذاء", category: "ملابس", en: "These shoes are comfortable.", ar: "هذا الحذاء مريح." },
+        { word: "WATCH", meaning: "ساعة يد", category: "أشياء", en: "My watch keeps perfect time.", ar: "ساعتي تضبط الوقت بدقة." },
+        { word: "CLOCK", meaning: "ساعة حائط", category: "أشياء", en: "The clock shows ten o'clock.", ar: "الساعة تشير إلى العاشرة." },
+        { word: "PAPER", meaning: "ورق", category: "تعليم", en: "Write it on a paper.", ar: "اكتبه على ورقة." },
+        { word: "PENCIL", meaning: "قلم رصاص", category: "تعليم", en: "Draw a circle with a pencil.", ar: "ارسم دائرة بقلم رصاص." },
+        { word: "LETTER", meaning: "رسالة", category: "تواصل", en: "I received a nice letter.", ar: "تلقيت رسالة لطيفة." },
+        { word: "CAMERA", meaning: "كاميرا", category: "تقنية", en: "Smile for the camera!", ar: "ابتسم للكاميرا!" }
+      ],
+      advanced: [
+        { word: "COMPUTER", meaning: "حاسوب", category: "تقنية", en: "I work on my computer daily.", ar: "أعمل على حاسوبي يومياً." },
+        { word: "HOSPITAL", meaning: "مستشفى", category: "أماكن", en: "The doctor works at the hospital.", ar: "يعمل الطبيب في المستشفى." },
+        { word: "LANGUAGE", meaning: "لغة", category: "تعليم", en: "English is a global language.", ar: "الإنجليزية لغة عالمية." },
+        { word: "QUESTION", meaning: "سؤال", category: "تعليم", en: "That is a smart question.", ar: "هذا سؤال ذكي." },
+        { word: "ANSWER", meaning: "إجابة", category: "تعليم", en: "Your answer is completely right.", ar: "إجابتك صحيحة تماماً." },
+        { word: "MORNING", meaning: "صباح", category: "زمن", en: "Good morning everyone!", ar: "صباح الخير للجميع!" },
+        { word: "EVENING", meaning: "مساء", category: "زمن", en: "We walk every evening.", ar: "نتمشى كل مساء." },
+        { word: "HOLIDAY", meaning: "عطلة", category: "سفر", en: "We planned a family holiday.", ar: "خططنا لعطلة عائلية." },
+        { word: "AIRPORT", meaning: "مطار", category: "سفر", en: "We arrived at the airport early.", ar: "وصلنا إلى المطار مبكراً." },
+        { word: "STATION", meaning: "محطة", category: "مواصلات", en: "Meet me at the train station.", ar: "قابلني في محطة القطار." },
+        { word: "LIBRARY", meaning: "مكتبة", category: "تعليم", en: "The library is very quiet.", ar: "المكتبة هادئة جداً." },
+        { word: "KITCHEN", meaning: "مطبخ", category: "منزل", en: "Mom is cooking in the kitchen.", ar: "أمي تطبخ في المطبخ." },
+        { word: "BEDROOM", meaning: "غرفة نوم", category: "منزل", en: "My bedroom is clean and tidy.", ar: "غرفة نومي نظيفة ومرتبة." },
+        { word: "PICTURE", meaning: "صورة", category: "فنون", en: "This is a lovely picture.", ar: "هذه صورة جميلة." },
+        { word: "MESSAGE", meaning: "رسالة نصية", category: "تواصل", en: "I sent you a message.", ar: "أرسلت لك رسالة." },
+        { word: "WEATHER", meaning: "طقس", category: "طبيعة", en: "The weather is sunny today.", ar: "الطقس مشمس اليوم." },
+        { word: "SCIENCE", meaning: "علوم", category: "تعليم", en: "Science helps us understand life.", ar: "العلوم تساعدنا على فهم الحياة." },
+        { word: "HISTORY", meaning: "تاريخ", category: "تعليم", en: "Egypt has a rich history.", ar: "مصر لها تاريخ عريق." },
+        { word: "JOURNEY", meaning: "رحلة", category: "سفر", en: "Learning is an exciting journey.", ar: "التعلم رحلة مشوقة." },
+        { word: "FREEDOM", meaning: "حرية", category: "قيم", en: "Everyone deserves freedom.", ar: "الجميع يستحق الحرية." },
+        { word: "COURAGE", meaning: "شجاعة", category: "صفات", en: "It takes courage to start.", ar: "يتطلب البدء شجاعة." },
+        { word: "PROMISE", meaning: "وعد", category: "قيم", en: "Always keep your promise.", ar: "حافظ دائماً على وعدك." },
+        { word: "PROBLEM", meaning: "مشكلة", category: "حياة", en: "Every problem has a solution.", ar: "لكل مشكلة حل." },
+        { word: "SUCCESS", meaning: "نجاح", category: "أهداف", en: "Hard work brings success.", ar: "العمل الجاد يجلب النجاح." },
+        { word: "VICTORY", meaning: "انتصار", category: "أهداف", en: "The team celebrated victory.", ar: "احتفل الفريق بالانتصار." },
+        { word: "BALANCE", meaning: "توازن", category: "حياة", en: "Keep balance between work and rest.", ar: "حافظ على التوازن بين العمل والراحة." },
+        { word: "HEALTHY", meaning: "صحي", category: "صحة", en: "Vegetables keep you healthy.", ar: "الخضروات تبقيك صحياً." },
+        { word: "NATURAL", meaning: "طبيعي", category: "صفات", en: "Fresh juice is natural.", ar: "العصير الطازج طبيعي." },
+        { word: "PERFECT", meaning: "مثالي", category: "صفات", en: "Your pronunciation is perfect.", ar: "نطقك مثالي." },
+        { word: "SPECIAL", meaning: "مميز", category: "صفات", en: "Today is a special day.", ar: "اليوم يوم مميز." },
+        { word: "POPULAR", meaning: "مشهور", category: "صفات", en: "Football is very popular.", ar: "كرة القدم مشهورة جداً." },
+        { word: "AMAZING", meaning: "مذهل", category: "صفات", en: "You did an amazing job!", ar: "قمت بعمل مذهل!" },
+        { word: "SUPPORT", meaning: "يدعم", category: "أفعال", en: "Thank you for your support.", ar: "شكراً على دعمك." },
+        { word: "PROTECT", meaning: "يحمي", category: "أفعال", en: "Protect your personal data.", ar: "احمِ بياناتك الشخصية." },
+        { word: "IMPROVE", meaning: "يحسّن", category: "أفعال", en: "Practice helps you improve.", ar: "الممارسة تساعدك على التحسن." },
+        { word: "EXPLAIN", meaning: "يشرح", category: "أفعال", en: "Can you explain this word?", ar: "هل يمكنك شرح هذه الكلمة؟" },
+        { word: "DISCOVER", meaning: "يكتشف", category: "أفعال", en: "Travel to discover new cultures.", ar: "سافر لتكتشف ثقافات جديدة." },
+        { word: "REMEMBER", meaning: "يتذكر", category: "أفعال", en: "Always remember to smile.", ar: "تذكر دائماً أن تبتسم." },
+        { word: "PREPARE", meaning: "يستعد", category: "أفعال", en: "Prepare well for your exam.", ar: "استعد جيداً لامتحانك." },
+        { word: "PRACTICE", meaning: "يتدرب", category: "أفعال", en: "Practice makes you fluent.", ar: "التدريب يجعلك طليقاً." },
+        { word: "BELIEVE", meaning: "يؤمن", category: "أفعال", en: "Believe in your own ability.", ar: "آمن بقدراتك الخاصة." },
+        { word: "COMPARE", meaning: "يقارن", category: "أفعال", en: "Compare both prices first.", ar: "قارن بين السعرين أولاً." },
+        { word: "CONTROL", meaning: "يتحكم", category: "أفعال", en: "Stay calm and in control.", ar: "ابقَ هادئاً ومتحكماً." },
+        { word: "PROJECT", meaning: "مشروع", category: "عمل", en: "Our new project is ready.", ar: "مشروعنا الجديد جاهز." },
+        { word: "PROGRAM", meaning: "برنامج", category: "تقنية", en: "This program is very useful.", ar: "هذا البرنامج مفيد جداً." },
+        { word: "STUDENT", meaning: "طالب", category: "تعليم", en: "She is a smart student.", ar: "هي طالبة ذكية." },
+        { word: "TEACHER", meaning: "معلم", category: "تعليم", en: "Our teacher explains clearly.", ar: "معلمنا يشرح بوضوح." },
+        { word: "BROTHER", meaning: "أخ", category: "عائلة", en: "My brother lives in Alexandria.", ar: "أخي يعيش في الإسكندرية." },
+        { word: "SISTER", meaning: "أخت", category: "عائلة", en: "My sister helps me study.", ar: "أختي تساعدني في الدراسة." },
+        { word: "FAMILY", meaning: "عائلة", category: "عائلة", en: "Family always comes first.", ar: "العائلة تأتي أولاً دائماً." }
+      ]
+    };
+
+    const LEVEL_TIME = { beginner: 20, intermediate: 25, advanced: 30 };
+
+    const state = {
+      level: "beginner",
+      score: 0,
+      bestScore: parseInt(localStorage.getItem("word_sprint_best") || "0", 10),
+      streak: 0,
+      lives: 3,
+      hints: 2,
+      soundEnabled: localStorage.getItem("word_sprint_sound") !== "false",
+      wordQueue: [],
+      currentWord: null,
+      wordIndex: 0,
+      slots: [],
+      pool: [],
+      timerInterval: null,
+      timeLeft: 20,
+      maxTime: 20,
+      learnedWords: [],
+      isLocked: false
+    };
+
+    const el = {
+      screenStart: document.getElementById("screen-start"),
+      screenGame: document.getElementById("screen-game"),
+      screenGameOver: document.getElementById("screen-gameover"),
+      startBestScore: document.getElementById("start-best-score"),
+      soundIcon: document.getElementById("sound-icon"),
+      btnSoundToggle: document.getElementById("btn-sound-toggle"),
+      btnStartGame: document.getElementById("btn-start-game"),
+      btnHome: document.getElementById("btn-home"),
+      hudScore: document.getElementById("hud-score"),
+      hudStreak: document.getElementById("hud-streak"),
+      hudLives: document.getElementById("hud-lives"),
+      timerBar: document.getElementById("timer-bar"),
+      timerText: document.getElementById("timer-text"),
+      wordCard: document.getElementById("word-card"),
+      wordCategory: document.getElementById("word-category"),
+      wordProgress: document.getElementById("word-progress"),
+      wordMeaning: document.getElementById("word-meaning"),
+      statusToast: document.getElementById("status-toast"),
+      answerSlots: document.getElementById("answer-slots"),
+      letterPool: document.getElementById("letter-pool"),
+      btnClear: document.getElementById("btn-clear"),
+      btnShuffle: document.getElementById("btn-shuffle"),
+      btnHint: document.getElementById("btn-hint"),
+      hintCount: document.getElementById("hint-count"),
+      modalSuccess: document.getElementById("modal-success"),
+      fbWord: document.getElementById("fb-word"),
+      fbMeaning: document.getElementById("fb-meaning"),
+      fbExampleEn: document.getElementById("fb-example-en"),
+      fbExampleAr: document.getElementById("fb-example-ar"),
+      fbPoints: document.getElementById("fb-points"),
+      btnSpeakFb: document.getElementById("btn-speak-fb"),
+      btnNextWord: document.getElementById("btn-next-word"),
+      goScore: document.getElementById("go-score"),
+      goBest: document.getElementById("go-best"),
+      goLearnedCount: document.getElementById("go-learned-count"),
+      goLearnedList: document.getElementById("go-learned-list"),
+      btnGoHome: document.getElementById("btn-go-home"),
+      btnPlayAgain: document.getElementById("btn-play-again"),
+      confettiCanvas: document.getElementById("confetti-canvas")
+    };
+
+    let audioCtx = null;
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+        if (type === "tap") {
+          osc.type = "sine"; osc.frequency.setValueAtTime(520, now); osc.frequency.exponentialRampToValueAtTime(680, now + 0.05);
+          gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now); osc.stop(now + 0.08);
+        } else if (type === "win") {
+          osc.type = "triangle"; osc.frequency.setValueAtTime(523.25, now); osc.frequency.setValueAtTime(659.25, now + 0.08); osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.start(now); osc.stop(now + 0.45);
+        } else if (type === "error") {
+          osc.type = "sawtooth"; osc.frequency.setValueAtTime(190, now); osc.frequency.linearRampToValueAtTime(130, now + 0.2);
+          gain.gain.setValueAtTime(0.09, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now); osc.stop(now + 0.24);
+        }
+      } catch (e) {}
+    }
+
+    function speakWord(text) {
+      if (!state.soundEnabled) return;
+      try {
+        if ("speechSynthesis" in window) {
+          window.speechSynthesis.cancel();
+          const utter = new SpeechSynthesisUtterance(text.toLowerCase());
+          utter.lang = "en-US"; utter.rate = 0.9;
+          window.speechSynthesis.speak(utter);
+        }
+      } catch (e) {}
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showScreen(id) {
+      el.screenStart.classList.add("hidden");
+      el.screenGame.classList.add("hidden");
+      el.screenGameOver.classList.add("hidden");
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    function init() {
+      el.startBestScore.textContent = state.bestScore;
+      updateSoundIcon();
+
+      document.querySelectorAll(".diff-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          playTone("tap");
+          state.level = btn.dataset.level;
+          document.querySelectorAll(".diff-btn").forEach(b => {
+            b.classList.remove("border-emerald-400", "bg-emerald-500/20", "border-amber-400", "bg-amber-500/20", "border-rose-400", "bg-rose-500/20", "text-white");
+            b.classList.add("border-slate-700", "bg-slate-800/60", "text-slate-300");
+          });
+          btn.classList.remove("border-slate-700", "bg-slate-800/60", "text-slate-300");
+          if (state.level === "beginner") btn.classList.add("border-emerald-400", "bg-emerald-500/20", "text-white");
+          if (state.level === "intermediate") btn.classList.add("border-amber-400", "bg-amber-500/20", "text-white");
+          if (state.level === "advanced") btn.classList.add("border-rose-400", "bg-rose-500/20", "text-white");
+        });
+      });
+
+      el.btnSoundToggle.addEventListener("click", () => {
+        state.soundEnabled = !state.soundEnabled;
+        localStorage.setItem("word_sprint_sound", state.soundEnabled);
+        updateSoundIcon(); playTone("tap");
+      });
+
+      el.btnStartGame.addEventListener("click", startGame);
+      el.btnHome.addEventListener("click", () => { stopTimer(); el.startBestScore.textContent = state.bestScore; showScreen("screen-start"); });
+      el.btnClear.addEventListener("click", clearSlots);
+      el.btnShuffle.addEventListener("click", shufflePool);
+      el.btnHint.addEventListener("click", handleHintClick);
+      el.btnNextWord.addEventListener("click", nextWord);
+      el.btnSpeakFb.addEventListener("click", () => { if (state.currentWord) speakWord(state.currentWord.word); });
+      el.btnPlayAgain.addEventListener("click", startGame);
+      el.btnGoHome.addEventListener("click", () => { el.startBestScore.textContent = state.bestScore; showScreen("screen-start"); });
+    }
+
+    function updateSoundIcon() { el.soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇"; }
+
+    function startGame() {
+      playTone("tap");
+      state.score = 0; state.streak = 0; state.lives = 3; state.hints = 2; state.wordIndex = 0; state.learnedWords = [];
+      state.maxTime = LEVEL_TIME[state.level];
+      state.wordQueue = shuffleArray(WORD_BANK[state.level]);
+      updateHUD(); showScreen("screen-game"); loadWord();
+    }
+
+    function updateHUD() {
+      el.hudScore.textContent = state.score;
+      el.hudStreak.textContent = state.streak;
+      el.hintCount.textContent = state.hints;
+      el.hudLives.innerHTML = Array.from({ length: 3 }, (_, i) => i < state.lives ? "<span>❤️</span>" : "<span class='opacity-30'>🖤</span>").join("");
+    }
+
+    function loadWord() {
+      state.isLocked = false;
+      el.statusToast.textContent = "";
+      if (state.wordIndex >= state.wordQueue.length) {
+        state.wordQueue = shuffleArray(WORD_BANK[state.level]);
+        state.wordIndex = 0;
+      }
+      state.currentWord = state.wordQueue[state.wordIndex];
+      const target = state.currentWord.word.toUpperCase();
+      el.wordCategory.textContent = state.currentWord.category;
+      el.wordProgress.textContent = `${state.wordIndex + 1} / ${WORD_BANK[state.level].length}`;
+      el.wordMeaning.textContent = state.currentWord.meaning;
+
+      state.slots = new Array(target.length).fill(null);
+      let scrambled = shuffleArray(target.split(""));
+      let tries = 0;
+      while (scrambled.join("") === target && target.length > 2 && tries < 10) { scrambled = shuffleArray(target.split("")); tries++; }
+      state.pool = scrambled.map(ch => ({ char: ch, used: false }));
+
+      renderBoard();
+      resetAndStartTimer();
+    }
+
+    function renderBoard() {
+      el.answerSlots.innerHTML = "";
+      const slotSizeClass = state.currentWord.word.length >= 7 ? "w-9 h-11 text-lg" : "w-11 h-12 text-xl";
+      state.slots.forEach((slot, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `${slotSizeClass} rounded-xl font-extrabold flex items-center justify-center border-2 transition-all `;
+        if (slot) {
+          btn.className += "bg-sky-500/20 border-sky-400 text-white tile-shadow cursor-pointer";
+          btn.textContent = slot.char;
+          btn.addEventListener("click", () => removeFromSlot(idx));
+        } else {
+          btn.className += "bg-slate-900/70 border-dashed border-slate-600 text-slate-500";
+        }
+        el.answerSlots.appendChild(btn);
+      });
+
+      el.letterPool.innerHTML = "";
+      state.pool.forEach((tile, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const tileSize = state.currentWord.word.length >= 7 ? "w-11 h-12 text-lg" : "w-12 h-14 text-xl";
+        btn.className = `${tileSize} rounded-2xl font-extrabold flex items-center justify-center transition-all `;
+        if (tile.used) {
+          btn.className += "bg-slate-800/30 border border-slate-800 text-transparent pointer-events-none";
+        } else {
+          btn.className += "bg-gradient-to-b from-slate-700 to-slate-800 border border-slate-600 text-white tile-shadow hover:from-slate-600 hover:to-slate-700";
+          btn.textContent = tile.char;
+          btn.addEventListener("click", () => movePoolToSlot(idx));
+        }
+        el.letterPool.appendChild(btn);
+      });
+    }
+
+    function movePoolToSlot(poolIdx) {
+      if (state.isLocked) return;
+      const emptyIdx = state.slots.findIndex(s => s === null);
+      if (emptyIdx === -1) return;
+      playTone("tap");
+      state.slots[emptyIdx] = { char: state.pool[poolIdx].char, poolIndex: poolIdx };
+      state.pool[poolIdx].used = true;
+      renderBoard();
+      if (state.slots.every(s => s !== null)) checkAnswer();
+    }
+
+    function removeFromSlot(slotIdx) {
+      if (state.isLocked) return;
+      const slot = state.slots[slotIdx];
+      if (!slot) return;
+      playTone("tap");
+      state.pool[slot.poolIndex].used = false;
+      state.slots[slotIdx] = null;
+      renderBoard();
+    }
+
+    function clearSlots() {
+      if (state.isLocked) return;
+      playTone("tap");
+      state.slots = state.slots.map(() => null);
+      state.pool.forEach(t => (t.used = false));
+      renderBoard();
+    }
+
+    function shufflePool() {
+      if (state.isLocked) return;
+      playTone("tap");
+      state.slots = state.slots.map(() => null);
+      state.pool = shuffleArray(state.pool.map(p => p.char)).map(ch => ({ char: ch, used: false }));
+      renderBoard();
+    }
+
+    function checkAnswer() {
+      const attempt = state.slots.map(s => s.char).join("");
+      const target = state.currentWord.word.toUpperCase();
+      if (attempt === target) {
+        state.isLocked = true; stopTimer(); playTone("win"); launchConfetti();
+        state.streak++;
+        const earned = 10 + Math.ceil(state.timeLeft) + (state.streak > 1 ? state.streak * 2 : 0);
+        state.score += earned;
+        if (state.score > state.bestScore) { state.bestScore = state.score; localStorage.setItem("word_sprint_best", state.bestScore); }
+        state.learnedWords.push(state.currentWord);
+        updateHUD();
+        el.fbWord.textContent = target; el.fbMeaning.textContent = state.currentWord.meaning;
+        el.fbExampleEn.textContent = state.currentWord.en; el.fbExampleAr.textContent = state.currentWord.ar;
+        el.fbPoints.textContent = `+${earned} نقطة`;
+        el.modalSuccess.classList.remove("hidden");
+        setTimeout(() => speakWord(target), 200);
+      } else {
+        handleMistake("حاول مرة تانية!");
+      }
+    }
+
+    function handleMistake(message) {
+      state.isLocked = true; stopTimer(); playTone("error"); state.streak = 0; state.lives--; updateHUD();
+      el.wordCard.classList.remove("animate-shake"); void el.wordCard.offsetWidth; el.wordCard.classList.add("animate-shake");
+      const target = state.currentWord.word.toUpperCase();
+      el.statusToast.innerHTML = `<span class="text-rose-400">${message}</span> <span class="text-slate-300">الكلمة:</span> <span class="font-en text-amber-300">${target}</span>`;
+      setTimeout(() => { if (state.lives <= 0) triggerGameOver(); else { state.wordIndex++; loadWord(); } }, 1500);
+    }
+
+    function nextWord() { playTone("tap"); el.modalSuccess.classList.add("hidden"); state.wordIndex++; loadWord(); }
+
+    function handleHintClick() {
+      if (state.isLocked) return;
+      if (state.hints <= 0) {
+        el.statusToast.innerHTML = `<span class="text-amber-300">نفدت التلميحات في نسخة الويب — ابدأ جولة جديدة!</span>`;
+        return;
+      }
+      const target = state.currentWord.word.toUpperCase();
+      const targetIdx = state.slots.findIndex((s, i) => s === null || s.char !== target[i]);
+      if (targetIdx === -1) return;
+      if (state.slots[targetIdx] !== null) { state.pool[state.slots[targetIdx].poolIndex].used = false; state.slots[targetIdx] = null; }
+      const neededChar = target[targetIdx];
+      const poolIdx = state.pool.findIndex(p => !p.used && p.char === neededChar);
+      if (poolIdx === -1) return;
+      playTone("tap"); state.hints--; updateHUD();
+      state.slots[targetIdx] = { char: neededChar, poolIndex }; state.pool[poolIdx].used = true;
+      renderBoard();
+      if (state.slots.every(s => s !== null)) checkAnswer();
+    }
+
+    function resetAndStartTimer() { stopTimer(); state.timeLeft = state.maxTime; updateTimerUI(); startTimer(); }
+    function startTimer() {
+      stopTimer();
+      state.timerInterval = setInterval(() => {
+        state.timeLeft -= 0.1;
+        if (state.timeLeft <= 0) { state.timeLeft = 0; updateTimerUI(); handleMistake("انتهى الوقت!"); }
+        else updateTimerUI();
+      }, 100);
+    }
+    function stopTimer() { if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; } }
+    function updateTimerUI() {
+      const pct = Math.max(0, (state.timeLeft / state.maxTime) * 100);
+      el.timerBar.style.width = `${pct}%`;
+      el.timerText.textContent = `${Math.ceil(state.timeLeft)}s`;
+      el.timerBar.className = `h-full rounded-full transition-all duration-100 ease-linear ${pct < 30 ? "bg-gradient-to-l from-rose-500 to-orange-500" : pct < 60 ? "bg-gradient-to-l from-amber-400 to-yellow-300" : "bg-gradient-to-l from-emerald-400 to-sky-400"}`;
+    }
+
+    function triggerGameOver() {
+      stopTimer();
+      el.goScore.textContent = state.score; el.goBest.textContent = state.bestScore; el.goLearnedCount.textContent = state.learnedWords.length;
+      el.goLearnedList.innerHTML = state.learnedWords.length === 0
+        ? `<p class="text-xs text-slate-400 text-center py-6">لا توجد كلمات بعد — جرّب جولة جديدة!</p>`
+        : state.learnedWords.map(item => `
+            <div class="flex items-center justify-between bg-slate-900/70 border border-slate-700/50 rounded-xl px-3 py-2">
+              <div class="text-right"><div class="font-en text-sm font-extrabold text-white">${item.word}</div><div class="text-xs text-slate-300">${item.meaning}</div></div>
+              <button type="button" onclick="speakWord('${item.word}')" class="w-8 h-8 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-sm hover:bg-sky-500/30 transition">🔊</button>
+            </div>`).join("");
+      showScreen("screen-gameover");
+    }
+
+    function launchConfetti() {
+      const canvas = el.confettiCanvas, ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+      const colors = ["#38bdf8", "#818cf8", "#10b981", "#fbbf24", "#f472b6"];
+      const particles = Array.from({ length: 45 }, () => ({ x: canvas.width / 2, y: canvas.height / 2, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.7) * 12, size: Math.random() * 6 + 4, color: colors[Math.floor(Math.random() * colors.length)], life: 1 }));
+      function frame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        let alive = false;
+        particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.35; p.life -= 0.025; if (p.life > 0) { alive = true; ctx.globalAlpha = p.life; ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, p.size, p.size); } });
+        ctx.globalAlpha = 1;
+        if (alive) requestAnimationFrame(frame); else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(frame);
+    }
+
+    window.addEventListener("load", init);
+  </script>
+</body>
+</html>
