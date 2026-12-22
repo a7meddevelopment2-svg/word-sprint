@@ -521,6 +521,7 @@
     let audioCtx = null;
     let cachedVoices = [];
     let speechUnlocked = false;
+    let fallbackAudio = null;
 
     function unlockAudioAndSpeech() {
       try {
@@ -531,8 +532,9 @@
       if ("speechSynthesis" in window && !speechUnlocked) {
         try {
           cachedVoices = window.speechSynthesis.getVoices() || [];
-          const warm = new SpeechSynthesisUtterance("");
-          warm.volume = 0;
+          const warm = new SpeechSynthesisUtterance(" ");
+          warm.volume = 0.01;
+          warm.lang = "en-US";
           window.speechSynthesis.speak(warm);
           speechUnlocked = true;
         } catch (e) {}
@@ -785,62 +787,140 @@
       state.slots.forEach((slot, idx) => {
         if (!state.lockedSlots[idx] && slot) {
           unusedChars.push(slot.char);
+          state.pool[slot.poolIndex].used = false;
           state.slots[idx] = null;
         }
       });
-      state.pool.forEach(t => { if (!t.used) unusedChars.push(t.char); });
-      const shuffled = shuffleArray(unusedChars);
-      let sIdx = 0;
-      state.pool = state.pool.map(p => {
-        if (p.used) return p;
-        return { char: shuffled[sIdx++], used: false };
-      });
+      state.pool.forEach(p => { if (!p.used) unusedChars.push(p.char); });
+      const scrambled = shuffleArray(unusedChars);
+      state.pool = scrambled.map(ch => ({ char: ch, used: false }));
       renderBoard();
+    }
+
+    function pickPraiseMessage() {
+      if (state.praiseIndex === 0) {
+        state.praiseIndex = 1;
+        return FIRST_PRAISE_MESSAGE;
+      }
+      let idx = Math.floor(Math.random() * PRAISE_MESSAGES.length);
+      if (PRAISE_MESSAGES.length > 1 && idx === state.lastPraiseIdx) {
+        idx = (idx + 1) % PRAISE_MESSAGES.length;
+      }
+      state.lastPraiseIdx = idx;
+      state.praiseIndex++;
+      return PRAISE_MESSAGES[idx];
+    }
+
+    function pickMistakeMessage() {
+      let idx = Math.floor(Math.random() * MISTAKE_MESSAGES.length);
+      if (MISTAKE_MESSAGES.length > 1 && idx === state.lastMistakeIdx) {
+        idx = (idx + 1) % MISTAKE_MESSAGES.length;
+      }
+      state.lastMistakeIdx = idx;
+      state.mistakeIndex++;
+      return MISTAKE_MESSAGES[idx];
     }
 
     function checkAnswer() {
       const attempt = state.slots.map(s => s ? s.char : "").join("");
       const target = state.currentWord.word.toUpperCase();
       if (attempt === target) {
-        state.isLocked = true; stopTimer(); playTone("win"); launchConfetti();
+        state.isLocked = true;
+        stopTimer();
+        playTone("win");
+        speakWord(target);
+
+        const timeBonus = Math.round((state.timeLeft / state.maxTime) * 10);
+        const streakBonus = Math.min(state.streak * 2, 10);
+        const gained = 10 + timeBonus + streakBonus;
+
+        state.score += gained;
         state.streak++;
-        const earned = 10 + Math.ceil(state.timeLeft) + (state.streak > 1 ? state.streak * 2 : 0);
-        state.score += earned;
-        if (state.score > state.bestScore) { state.bestScore = state.score; localStorage.setItem("word_sprint_best", state.bestScore); }
-        state.learnedWords.push(state.currentWord);
-
-        let praise;
-        if (state.praiseIndex === 0) {
-          praise = FIRST_PRAISE_MESSAGE;
-        } else {
-          let nextIdx = Math.floor(Math.random() * PRAISE_MESSAGES.length);
-          if (PRAISE_MESSAGES.length > 1 && nextIdx === state.lastPraiseIdx) {
-            nextIdx = (nextIdx + 1) % PRAISE_MESSAGES.length;
-          }
-          state.lastPraiseIdx = nextIdx;
-          praise = PRAISE_MESSAGES[nextIdx];
+        if (state.score > state.bestScore) {
+          state.bestScore = state.score;
+          localStorage.setItem("word_sprint_best", String(state.bestScore));
         }
-        state.praiseIndex++;
+        updateHUD();
 
-        el.statusToast.innerHTML = `<span class="text-emerald-400 font-black">${praise.toast}</span>`;
+        if (!state.learnedWords.some(w => w.word === state.currentWord.word)) {
+          state.learnedWords.push(state.currentWord);
+        }
+
+        const praise = pickPraiseMessage();
+        el.statusToast.innerHTML = `<span class="text-emerald-300">${praise.toast}</span>`;
 
         el.fbTitle.textContent = praise.modal;
-        el.fbWord.textContent = target; el.fbMeaning.textContent = state.currentWord.meaning;
-        el.fbExampleEn.textContent = state.currentWord.en; el.fbExampleAr.textContent = state.currentWord.ar;
-        el.fbPoints.textContent = `+${earned} نقط`;
+        el.fbWord.textContent = state.currentWord.word;
+        el.fbMeaning.textContent = state.currentWord.meaning;
+        el.fbExampleEn.textContent = state.currentWord.en;
+        el.fbExampleAr.textContent = state.currentWord.ar;
+        el.fbPoints.textContent = `+${gained}`;
 
-        // نطق فوري ومتزامن مع آخر ضغطة حرف لضمان عمله على الموبايل
-        speakWord(target);
+        launchConfetti();
         el.modalSuccess.classList.remove("hidden");
       } else {
-        let nextMistakeIdx = Math.floor(Math.random() * MISTAKE_MESSAGES.length);
-        if (MISTAKE_MESSAGES.length > 1 && nextMistakeIdx === state.lastMistakeIdx) {
-          nextMistakeIdx = (nextMistakeIdx + 1) % MISTAKE_MESSAGES.length;
+        handleMistake(pickMistakeMessage());
+      }
+    }
+
+    function playFallbackTts(text) {
+      try {
+        const clean = encodeURIComponent(text.toLowerCase());
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${clean}&tl=en&client=tw-ob`;
+        if (!fallbackAudio) {
+          fallbackAudio = new Audio();
         }
-        state.lastMistakeIdx = nextMistakeIdx;
-        const mistakeMsg = MISTAKE_MESSAGES[nextMistakeIdx];
-        state.mistakeIndex++;
-        handleMistake(mistakeMsg);
+        fallbackAudio.pause();
+        fallbackAudio.src = url;
+        fallbackAudio.playbackRate = 0.95;
+        const p = fallbackAudio.play();
+        if (p && typeof p.catch === "function") {
+          p.catch(() => {});
+        }
+      } catch (e) {}
+    }
+
+    function speakWord(text) {
+      if (!state.soundEnabled || !text) return;
+      let usedNative = false;
+
+      try {
+        if ("speechSynthesis" in window) {
+          const synth = window.speechSynthesis;
+          if (synth.paused) synth.resume();
+
+          const utter = new SpeechSynthesisUtterance(text.toLowerCase());
+          const voice = pickEnglishVoice();
+          if (voice) utter.voice = voice;
+          utter.lang = voice?.lang || "en-US";
+          utter.rate = 0.92;
+          utter.pitch = 1;
+          utter.volume = 1;
+
+          utter.onerror = () => {
+            playFallbackTts(text);
+          };
+
+          window.__lastUtterance = utter;
+          if (synth.speaking) {
+            synth.cancel();
+          }
+          synth.speak(utter);
+          usedNative = true;
+
+          // احتياط: لو الموبايل معندوش أصوات TTS مثبتة وفضل pending/silent
+          setTimeout(() => {
+            const voicesNow = synth.getVoices ? synth.getVoices() : [];
+            if ((!voicesNow || voicesNow.length === 0) && !synth.speaking) {
+              playFallbackTts(text);
+            }
+          }, 250);
+          return;
+        }
+      } catch (e) {}
+
+      if (!usedNative) {
+        playFallbackTts(text);
       }
     }
 
