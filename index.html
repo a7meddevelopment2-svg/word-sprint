@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Word Sprint | كلمة في السريع</title>
+  <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -436,6 +437,7 @@
       currentWord: null,
       wordIndex: 0,
       slots: [],
+      lockedSlots: [],
       pool: [],
       timerInterval: null,
       timeLeft: 20,
@@ -608,6 +610,7 @@
       el.wordMeaning.textContent = state.currentWord.meaning;
 
       state.slots = new Array(target.length).fill(null);
+      state.lockedSlots = new Array(target.length).fill(false);
       let scrambled = shuffleArray(target.split(""));
       let tries = 0;
       while (scrambled.join("") === target && target.length > 2 && tries < 10) { scrambled = shuffleArray(target.split("")); tries++; }
@@ -625,9 +628,13 @@
         btn.type = "button";
         btn.className = `${slotSizeClass} rounded-xl font-extrabold flex items-center justify-center border-2 transition-all `;
         if (slot) {
-          btn.className += "bg-sky-500/20 border-sky-400 text-white tile-shadow cursor-pointer";
+          if (state.lockedSlots[idx]) {
+            btn.className += "bg-emerald-500/25 border-emerald-400 text-emerald-200 tile-shadow cursor-default";
+          } else {
+            btn.className += "bg-sky-500/20 border-sky-400 text-white tile-shadow cursor-pointer";
+            btn.addEventListener("click", () => removeFromSlot(idx));
+          }
           btn.textContent = slot.char;
-          btn.addEventListener("click", () => removeFromSlot(idx));
         } else {
           btn.className += "bg-slate-900/70 border-dashed border-slate-600 text-slate-500";
         }
@@ -663,7 +670,7 @@
     }
 
     function removeFromSlot(slotIdx) {
-      if (state.isLocked) return;
+      if (state.isLocked || state.lockedSlots[slotIdx]) return;
       const slot = state.slots[slotIdx];
       if (!slot) return;
       playTone("tap");
@@ -675,21 +682,37 @@
     function clearSlots() {
       if (state.isLocked) return;
       playTone("tap");
-      state.slots = state.slots.map(() => null);
-      state.pool.forEach(t => (t.used = false));
+      state.slots.forEach((slot, idx) => {
+        if (!state.lockedSlots[idx] && slot) {
+          state.pool[slot.poolIndex].used = false;
+          state.slots[idx] = null;
+        }
+      });
       renderBoard();
     }
 
     function shufflePool() {
       if (state.isLocked) return;
       playTone("tap");
-      state.slots = state.slots.map(() => null);
-      state.pool = shuffleArray(state.pool.map(p => p.char)).map(ch => ({ char: ch, used: false }));
+      const unusedChars = [];
+      state.slots.forEach((slot, idx) => {
+        if (!state.lockedSlots[idx] && slot) {
+          unusedChars.push(slot.char);
+          state.slots[idx] = null;
+        }
+      });
+      state.pool.forEach(t => { if (!t.used) unusedChars.push(t.char); });
+      const shuffled = shuffleArray(unusedChars);
+      let sIdx = 0;
+      state.pool = state.pool.map(p => {
+        if (p.used) return p;
+        return { char: shuffled[sIdx++], used: false };
+      });
       renderBoard();
     }
 
     function checkAnswer() {
-      const attempt = state.slots.map(s => s.char).join("");
+      const attempt = state.slots.map(s => s ? s.char : "").join("");
       const target = state.currentWord.word.toUpperCase();
       if (attempt === target) {
         state.isLocked = true; stopTimer(); playTone("win"); launchConfetti();
@@ -726,14 +749,39 @@
         return;
       }
       const target = state.currentWord.word.toUpperCase();
-      const targetIdx = state.slots.findIndex((s, i) => s === null || s.char !== target[i]);
+      const targetIdx = state.slots.findIndex((s, i) => !state.lockedSlots[i] && (s === null || s.char !== target[i]));
       if (targetIdx === -1) return;
-      if (state.slots[targetIdx] !== null) { state.pool[state.slots[targetIdx].poolIndex].used = false; state.slots[targetIdx] = null; }
+
       const neededChar = target[targetIdx];
-      const poolIdx = state.pool.findIndex(p => !p.used && p.char === neededChar);
+
+      // إرجاع الحرف الخطأ الموجود في الخانة المستهدفة إلى البول أولاً
+      if (state.slots[targetIdx] !== null) {
+        const oldPoolIdx = state.slots[targetIdx].poolIndex;
+        if (state.pool[oldPoolIdx]) state.pool[oldPoolIdx].used = false;
+        state.slots[targetIdx] = null;
+      }
+
+      // البحث عن حرف مطابق غير مستخدم في البول
+      let poolIdx = state.pool.findIndex(p => !p.used && p.char === neededChar);
+
+      // إذا لم يتوفر، سحبه من خانة أخرى غير مقفلة
+      if (poolIdx === -1) {
+        const donorSlotIdx = state.slots.findIndex((s, i) => i !== targetIdx && !state.lockedSlots[i] && s && s.char === neededChar);
+        if (donorSlotIdx !== -1) {
+          poolIdx = state.slots[donorSlotIdx].poolIndex;
+          state.slots[donorSlotIdx] = null;
+        }
+      }
+
       if (poolIdx === -1) return;
-      playTone("tap"); state.hints--; updateHUD();
-      state.slots[targetIdx] = { char: neededChar, poolIndex }; state.pool[poolIdx].used = true;
+
+      playTone("tap");
+      state.hints--;
+      updateHUD();
+      state.slots[targetIdx] = { char: neededChar, poolIndex: poolIdx };
+      state.lockedSlots[targetIdx] = true;
+      state.pool[poolIdx].used = true;
+      el.statusToast.innerHTML = `<span class="text-emerald-300">تم كشف الحرف ${neededChar} ✨</span>`;
       renderBoard();
       if (state.slots.every(s => s !== null)) checkAnswer();
     }
@@ -784,6 +832,22 @@
     }
 
     window.addEventListener("load", init);
+  </script>
+  <script>
+    // Fail-safe: guarantee UI is interactive even if external CDNs stall on mobile networks
+    (function ensureReady() {
+      const guard = setTimeout(() => {
+        if (typeof init === "function" && document.getElementById("screen-start")?.classList.contains("hidden")) {
+          try { init(); } catch (e) {}
+        }
+      }, 1500);
+      window.addEventListener("DOMContentLoaded", () => {
+        if (typeof init === "function") {
+          try { init(); } catch (e) {}
+        }
+        clearTimeout(guard);
+      }, { once: true });
+    })();
   </script>
 </body>
 </html>
