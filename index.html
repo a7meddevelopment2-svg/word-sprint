@@ -110,12 +110,12 @@
         <h1 class="text-3xl font-black tracking-tight text-white">كلمة في السريع</h1>
         <p class="font-en text-sky-400 font-extrabold text-sm tracking-widest uppercase mt-1">Word Sprint</p>
         <p class="text-slate-300 text-sm mt-3 leading-relaxed max-w-xs mx-auto">
-          رتّب الحروف الإنجليزية لتطابق المعنى العربي قبل انتهاء الوقت، واجمع النقاط وتعلّم النطق والأمثلة!
+          رتّب الحروف الإنجليزية عشان تطابق المعنى العربي قبل ما الوقت يخلص، جمع نقط واتعلم النطق والأمثلة!
         </p>
       </div>
 
       <div class="glass-card rounded-2xl p-4 my-2">
-        <p class="text-xs font-bold text-slate-300 mb-3 text-center">اختر المستوى:</p>
+        <p class="text-xs font-bold text-slate-300 mb-3 text-center">اختار المستوى:</p>
         <div class="grid grid-cols-3 gap-2" id="difficulty-selector">
           <button type="button" data-level="beginner"
             class="diff-btn flex flex-col items-center py-2.5 px-2 rounded-xl border-2 border-emerald-400 bg-emerald-500/20 text-white transition">
@@ -192,10 +192,10 @@
 
       <div class="grid grid-cols-3 gap-2 mt-2 mb-1">
         <button id="btn-clear" type="button" class="btn-3d py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 font-bold text-xs flex items-center justify-center gap-1">
-          <span>مسح</span><span>↩️</span>
+          <span>امسح</span><span>↩️</span>
         </button>
         <button id="btn-shuffle" type="button" class="btn-3d py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 font-bold text-xs flex items-center justify-center gap-1">
-          <span>خلط</span><span>🔀</span>
+          <span>لخبط</span><span>🔀</span>
         </button>
         <button id="btn-hint" type="button" class="btn-3d py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-1">
           <span>تلميح</span><span class="bg-slate-950/20 px-1.5 py-0.5 rounded-full font-en text-[11px]" id="hint-count">2</span>
@@ -209,24 +209,24 @@
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-rose-500/20 border border-rose-400/30 mb-2">
           <span class="text-3xl">🏁</span>
         </div>
-        <h2 class="text-2xl font-black text-white">انتهت الجولة!</h2>
-        <p class="text-xs text-slate-400 mt-0.5">أحسنت، كل كلمة بتتعلمها بتقربك للإنجليزية أكتر</p>
+        <h2 class="text-2xl font-black text-white">الجولة خلصت!</h2>
+        <p class="text-xs text-slate-400 mt-0.5">عاش يا بطل، كل كلمة بتاخدها بتقربك أكتر</p>
       </div>
 
       <div class="grid grid-cols-2 gap-3 my-3">
         <div class="glass-card rounded-2xl p-3 text-center">
-          <span class="text-xs text-slate-400 block">نتيجتك</span>
+          <span class="text-xs text-slate-400 block">سكورك</span>
           <span id="go-score" class="font-en text-2xl font-black text-sky-400">0</span>
         </div>
         <div class="glass-card rounded-2xl p-3 text-center">
-          <span class="text-xs text-slate-400 block">أعلى نتيجة</span>
+          <span class="text-xs text-slate-400 block">أعلى سكور</span>
           <span id="go-best" class="font-en text-2xl font-black text-amber-400">0</span>
         </div>
       </div>
 
       <div class="glass-card rounded-2xl p-3 flex-1 flex flex-col min-h-0 overflow-hidden mb-3">
         <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-200">كلمات تعلّمتها في الجولة:</span>
+          <span class="text-xs font-bold text-slate-200">كلمات اتعلمتها في الجولة:</span>
           <span id="go-learned-count" class="font-en text-xs font-bold bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">0</span>
         </div>
         <div id="go-learned-list" class="flex-1 overflow-y-auto custom-scroll space-y-2 pr-1"></div>
@@ -235,7 +235,7 @@
       <div class="flex gap-2">
         <button id="btn-go-home" type="button" class="btn-3d py-3.5 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-600/60 text-slate-200 font-bold text-sm">الرئيسية</button>
         <button id="btn-play-again" type="button" class="btn-3d flex-1 py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-base flex items-center justify-center gap-2">
-          <span>العب مرة تانية</span><span>🔄</span>
+          <span>العب تاني</span><span>🔄</span>
         </button>
       </div>
     </section>
@@ -244,10 +244,10 @@
     <div id="modal-success" class="hidden fixed inset-0 z-40 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4">
       <div class="glass-card w-full max-w-sm rounded-3xl p-5 text-center border border-emerald-400/30 shadow-2xl animate-pop">
         <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-emerald-500/20 text-emerald-400 text-3xl mb-2">✅</div>
-        <h3 class="text-xl font-black text-emerald-400">إجابة صحيحة!</h3>
+        <h3 id="fb-title" class="text-xl font-black text-emerald-400">عاش! إجابتك صح 🔥</h3>
         <div class="flex items-center justify-center gap-2 mt-2">
           <span id="fb-word" class="font-en text-2xl font-black text-white tracking-wider">APPLE</span>
-          <button id="btn-speak-fb" type="button" aria-label="استمع للنطق" class="w-9 h-9 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center hover:bg-sky-500/30 transition">🔊</button>
+          <button id="btn-speak-fb" type="button" aria-label="اسمع النطق" class="w-9 h-9 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center hover:bg-sky-500/30 transition">🔊</button>
         </div>
         <p id="fb-meaning" class="text-sm font-bold text-slate-300 mt-0.5">تفاحة</p>
         <div class="bg-slate-900/70 rounded-2xl p-3 mt-3 text-right border border-slate-700/60">
@@ -258,7 +258,7 @@
         <div class="flex items-center justify-center gap-2 mt-3 mb-4">
           <span id="fb-points" class="font-en text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/30 px-3 py-1 rounded-full">+10</span>
         </div>
-        <button id="btn-next-word" type="button" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-base">الكلمة التالية ⬅️</button>
+        <button id="btn-next-word" type="button" class="btn-3d w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 text-white font-extrabold text-base">الكلمة اللي بعدها ⬅️</button>
       </div>
     </div>
   </main>
@@ -425,6 +425,31 @@
 
     const LEVEL_TIME = { beginner: 20, intermediate: 25, advanced: 30 };
 
+    // أول إجابة صح بتكون "جاوبت صح، عاش!" وبعدها رسايل تشجيع متغيرة بدون تكرار متتالي
+    const FIRST_PRAISE_MESSAGE = {
+      toast: "جاوبت صح، عاش! 👏",
+      modal: "جاوبت صح، عاش! 🔥"
+    };
+
+    const PRAISE_MESSAGES = [
+      { toast: "عاش يا وحش! جبتها في الجون 🎯", modal: "عاش يا وحش! كمل على كده 💪" },
+      { toast: "جامد موت! ولا غلطة ⚡", modal: "جامد موت! تسلم إيدك 🔥" },
+      { toast: "يا سلام عليك! دماغ شغالة 🧠", modal: "يا سلام عليك! صح الصح ✨" },
+      { toast: "الله ينور! سريع ومركز 🚀", modal: "الله ينور! إجابة مظبوطة 👏" },
+      { toast: "برنس! ماشي صاروخ 💨", modal: "برنس! مستوى عالي جداً 🌟" },
+      { toast: "أيوة كده! قفلتها صح 🎉", modal: "أيوة كده! استمر يا بطل 👏" }
+    ];
+
+    // رسايل غلط مشجعة بالعامية المصرية تدعو للمحاولة تاني بدون تكرار متتالي
+    const MISTAKE_MESSAGES = [
+      "ولا يهمك، جرّب تاني في اللي جاية!",
+      "فداك يا بطل، الكلمة الجاية بتاعتك!",
+      "قربت جداً! خد نفس وحاول تاني 💪",
+      "معلش دي كانت رخمة، يلا نكمل وهتجيبها!",
+      "عدّت المرة دي، ورّينا شطارتك في الجاية 🔥",
+      "مش مشكلة خالص، كل غلطة بتقوّيك — جرب تاني!"
+    ];
+
     const state = {
       level: "beginner",
       score: 0,
@@ -443,6 +468,10 @@
       timeLeft: 20,
       maxTime: 20,
       learnedWords: [],
+      praiseIndex: 0,
+      lastPraiseIdx: -1,
+      mistakeIndex: 0,
+      lastMistakeIdx: -1,
       isLocked: false
     };
 
@@ -472,6 +501,7 @@
       btnHint: document.getElementById("btn-hint"),
       hintCount: document.getElementById("hint-count"),
       modalSuccess: document.getElementById("modal-success"),
+      fbTitle: document.getElementById("fb-title"),
       fbWord: document.getElementById("fb-word"),
       fbMeaning: document.getElementById("fb-meaning"),
       fbExampleEn: document.getElementById("fb-example-en"),
@@ -584,6 +614,7 @@
     function startGame() {
       playTone("tap");
       state.score = 0; state.streak = 0; state.lives = 3; state.hints = 2; state.wordIndex = 0; state.learnedWords = [];
+      state.praiseIndex = 0; state.lastPraiseIdx = -1; state.mistakeIndex = 0; state.lastMistakeIdx = -1;
       state.maxTime = LEVEL_TIME[state.level];
       state.wordQueue = shuffleArray(WORD_BANK[state.level]);
       updateHUD(); showScreen("screen-game"); loadWord();
@@ -721,14 +752,40 @@
         state.score += earned;
         if (state.score > state.bestScore) { state.bestScore = state.score; localStorage.setItem("word_sprint_best", state.bestScore); }
         state.learnedWords.push(state.currentWord);
-        updateHUD();
+        // أول سؤال صح: "جاوبت صح، عاش!" وبعدها رسايل متغيرة بدون تكرار ورا بعض
+        let praise;
+        if (state.praiseIndex === 0) {
+          praise = FIRST_PRAISE_MESSAGE;
+        } else {
+          let nextIdx = Math.floor(Math.random() * PRAISE_MESSAGES.length);
+          if (PRAISE_MESSAGES.length > 1 && nextIdx === state.lastPraiseIdx) {
+            nextIdx = (nextIdx + 1) % PRAISE_MESSAGES.length;
+          }
+          state.lastPraiseIdx = nextIdx;
+          praise = PRAISE_MESSAGES[nextIdx];
+        }
+        state.praiseIndex++;
+
+        // إشعار فوري إن الإجابة صح
+        el.statusToast.innerHTML = `<span class="text-emerald-400 font-black">${praise.toast}</span>`;
+
+        el.fbTitle.textContent = praise.modal;
         el.fbWord.textContent = target; el.fbMeaning.textContent = state.currentWord.meaning;
         el.fbExampleEn.textContent = state.currentWord.en; el.fbExampleAr.textContent = state.currentWord.ar;
-        el.fbPoints.textContent = `+${earned} نقطة`;
-        el.modalSuccess.classList.remove("hidden");
-        setTimeout(() => speakWord(target), 200);
+        el.fbPoints.textContent = `+${earned} نقط`;
+        setTimeout(() => {
+          el.modalSuccess.classList.remove("hidden");
+          speakWord(target);
+        }, 350);
       } else {
-        handleMistake("حاول مرة تانية!");
+        let nextMistakeIdx = Math.floor(Math.random() * MISTAKE_MESSAGES.length);
+        if (MISTAKE_MESSAGES.length > 1 && nextMistakeIdx === state.lastMistakeIdx) {
+          nextMistakeIdx = (nextMistakeIdx + 1) % MISTAKE_MESSAGES.length;
+        }
+        state.lastMistakeIdx = nextMistakeIdx;
+        const mistakeMsg = MISTAKE_MESSAGES[nextMistakeIdx];
+        state.mistakeIndex++;
+        handleMistake(mistakeMsg);
       }
     }
 
@@ -745,7 +802,7 @@
     function handleHintClick() {
       if (state.isLocked) return;
       if (state.hints <= 0) {
-        el.statusToast.innerHTML = `<span class="text-amber-300">نفدت التلميحات في نسخة الويب — ابدأ جولة جديدة!</span>`;
+        el.statusToast.innerHTML = `<span class="text-amber-300">التلميحات خلصت في الجولة دي — ابدأ جولة جديدة!</span>`;
         return;
       }
       const target = state.currentWord.word.toUpperCase();
@@ -781,7 +838,7 @@
       state.slots[targetIdx] = { char: neededChar, poolIndex: poolIdx };
       state.lockedSlots[targetIdx] = true;
       state.pool[poolIdx].used = true;
-      el.statusToast.innerHTML = `<span class="text-emerald-300">تم كشف الحرف ${neededChar} ✨</span>`;
+      el.statusToast.innerHTML = `<span class="text-emerald-300">تمام، كشفنا الحرف ${neededChar} ✨</span>`;
       renderBoard();
       if (state.slots.every(s => s !== null)) checkAnswer();
     }
@@ -791,7 +848,7 @@
       stopTimer();
       state.timerInterval = setInterval(() => {
         state.timeLeft -= 0.1;
-        if (state.timeLeft <= 0) { state.timeLeft = 0; updateTimerUI(); handleMistake("انتهى الوقت!"); }
+        if (state.timeLeft <= 0) { state.timeLeft = 0; updateTimerUI(); handleMistake("الوقت خلص، ولا يهمك — جرب تاني في اللي جاية!"); }
         else updateTimerUI();
       }, 100);
     }
@@ -807,7 +864,7 @@
       stopTimer();
       el.goScore.textContent = state.score; el.goBest.textContent = state.bestScore; el.goLearnedCount.textContent = state.learnedWords.length;
       el.goLearnedList.innerHTML = state.learnedWords.length === 0
-        ? `<p class="text-xs text-slate-400 text-center py-6">لا توجد كلمات بعد — جرّب جولة جديدة!</p>`
+        ? `<p class="text-xs text-slate-400 text-center py-6">مفيش كلمات لسه — جرب جولة جديدة!</p>`
         : state.learnedWords.map(item => `
             <div class="flex items-center justify-between bg-slate-900/70 border border-slate-700/50 rounded-xl px-3 py-2">
               <div class="text-right"><div class="font-en text-sm font-extrabold text-white">${item.word}</div><div class="text-xs text-slate-300">${item.meaning}</div></div>
