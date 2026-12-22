@@ -519,6 +519,26 @@
     };
 
     let audioCtx = null;
+    let cachedVoices = [];
+    let speechUnlocked = false;
+
+    function unlockAudioAndSpeech() {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      } catch (e) {}
+
+      if ("speechSynthesis" in window && !speechUnlocked) {
+        try {
+          cachedVoices = window.speechSynthesis.getVoices() || [];
+          const warm = new SpeechSynthesisUtterance("");
+          warm.volume = 0;
+          window.speechSynthesis.speak(warm);
+          speechUnlocked = true;
+        } catch (e) {}
+      }
+    }
+
     function playTone(type) {
       if (!state.soundEnabled) return;
       try {
@@ -545,15 +565,37 @@
       } catch (e) {}
     }
 
+    function pickEnglishVoice() {
+      if (!("speechSynthesis" in window)) return null;
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length) cachedVoices = voices;
+      if (!cachedVoices.length) return null;
+      return (
+        cachedVoices.find(v => /en-US/i.test(v.lang)) ||
+        cachedVoices.find(v => /en-GB/i.test(v.lang)) ||
+        cachedVoices.find(v => /^en/i.test(v.lang)) ||
+        null
+      );
+    }
+
     function speakWord(text) {
-      if (!state.soundEnabled) return;
+      if (!state.soundEnabled || !text) return;
       try {
-        if ("speechSynthesis" in window) {
-          window.speechSynthesis.cancel();
-          const utter = new SpeechSynthesisUtterance(text.toLowerCase());
-          utter.lang = "en-US"; utter.rate = 0.9;
-          window.speechSynthesis.speak(utter);
-        }
+        if (!("speechSynthesis" in window)) return;
+        const synth = window.speechSynthesis;
+        if (synth.paused) synth.resume();
+        synth.cancel();
+
+        const utter = new SpeechSynthesisUtterance(text.toLowerCase());
+        const voice = pickEnglishVoice();
+        if (voice) utter.voice = voice;
+        utter.lang = voice?.lang || "en-US";
+        utter.rate = 0.92;
+        utter.pitch = 1;
+        utter.volume = 1;
+
+        window.__lastUtterance = utter;
+        synth.speak(utter);
       } catch (e) {}
     }
 
@@ -577,8 +619,17 @@
       el.startBestScore.textContent = state.bestScore;
       updateSoundIcon();
 
+      if ("speechSynthesis" in window) {
+        window.speechSynthesis.onvoiceschanged = () => {
+          cachedVoices = window.speechSynthesis.getVoices() || [];
+        };
+      }
+
+      document.addEventListener("pointerdown", unlockAudioAndSpeech, { passive: true });
+
       document.querySelectorAll(".diff-btn").forEach(btn => {
         btn.addEventListener("click", () => {
+          unlockAudioAndSpeech();
           playTone("tap");
           state.level = btn.dataset.level;
           document.querySelectorAll(".diff-btn").forEach(b => {
@@ -593,19 +644,23 @@
       });
 
       el.btnSoundToggle.addEventListener("click", () => {
+        unlockAudioAndSpeech();
         state.soundEnabled = !state.soundEnabled;
         localStorage.setItem("word_sprint_sound", state.soundEnabled);
         updateSoundIcon(); playTone("tap");
       });
 
-      el.btnStartGame.addEventListener("click", startGame);
+      el.btnStartGame.addEventListener("click", () => { unlockAudioAndSpeech(); startGame(); });
       el.btnHome.addEventListener("click", () => { stopTimer(); el.startBestScore.textContent = state.bestScore; showScreen("screen-start"); });
       el.btnClear.addEventListener("click", clearSlots);
       el.btnShuffle.addEventListener("click", shufflePool);
       el.btnHint.addEventListener("click", handleHintClick);
       el.btnNextWord.addEventListener("click", nextWord);
-      el.btnSpeakFb.addEventListener("click", () => { if (state.currentWord) speakWord(state.currentWord.word); });
-      el.btnPlayAgain.addEventListener("click", startGame);
+      el.btnSpeakFb.addEventListener("click", () => {
+        unlockAudioAndSpeech();
+        if (state.currentWord) speakWord(state.currentWord.word);
+      });
+      el.btnPlayAgain.addEventListener("click", () => { unlockAudioAndSpeech(); startGame(); });
       el.btnGoHome.addEventListener("click", () => { el.startBestScore.textContent = state.bestScore; showScreen("screen-start"); });
     }
 
@@ -693,6 +748,7 @@
       if (state.isLocked) return;
       const emptyIdx = state.slots.findIndex(s => s === null);
       if (emptyIdx === -1) return;
+      unlockAudioAndSpeech();
       playTone("tap");
       state.slots[emptyIdx] = { char: state.pool[poolIdx].char, poolIndex: poolIdx };
       state.pool[poolIdx].used = true;
@@ -752,7 +808,7 @@
         state.score += earned;
         if (state.score > state.bestScore) { state.bestScore = state.score; localStorage.setItem("word_sprint_best", state.bestScore); }
         state.learnedWords.push(state.currentWord);
-        // أول سؤال صح: "جاوبت صح، عاش!" وبعدها رسايل متغيرة بدون تكرار ورا بعض
+
         let praise;
         if (state.praiseIndex === 0) {
           praise = FIRST_PRAISE_MESSAGE;
@@ -766,17 +822,16 @@
         }
         state.praiseIndex++;
 
-        // إشعار فوري إن الإجابة صح
         el.statusToast.innerHTML = `<span class="text-emerald-400 font-black">${praise.toast}</span>`;
 
         el.fbTitle.textContent = praise.modal;
         el.fbWord.textContent = target; el.fbMeaning.textContent = state.currentWord.meaning;
         el.fbExampleEn.textContent = state.currentWord.en; el.fbExampleAr.textContent = state.currentWord.ar;
         el.fbPoints.textContent = `+${earned} نقط`;
-        setTimeout(() => {
-          el.modalSuccess.classList.remove("hidden");
-          speakWord(target);
-        }, 350);
+
+        // نطق فوري ومتزامن مع آخر ضغطة حرف لضمان عمله على الموبايل
+        speakWord(target);
+        el.modalSuccess.classList.remove("hidden");
       } else {
         let nextMistakeIdx = Math.floor(Math.random() * MISTAKE_MESSAGES.length);
         if (MISTAKE_MESSAGES.length > 1 && nextMistakeIdx === state.lastMistakeIdx) {
@@ -811,17 +866,14 @@
 
       const neededChar = target[targetIdx];
 
-      // إرجاع الحرف الخطأ الموجود في الخانة المستهدفة إلى البول أولاً
       if (state.slots[targetIdx] !== null) {
         const oldPoolIdx = state.slots[targetIdx].poolIndex;
         if (state.pool[oldPoolIdx]) state.pool[oldPoolIdx].used = false;
         state.slots[targetIdx] = null;
       }
 
-      // البحث عن حرف مطابق غير مستخدم في البول
       let poolIdx = state.pool.findIndex(p => !p.used && p.char === neededChar);
 
-      // إذا لم يتوفر، سحبه من خانة أخرى غير مقفلة
       if (poolIdx === -1) {
         const donorSlotIdx = state.slots.findIndex((s, i) => i !== targetIdx && !state.lockedSlots[i] && s && s.char === neededChar);
         if (donorSlotIdx !== -1) {
@@ -832,6 +884,7 @@
 
       if (poolIdx === -1) return;
 
+      unlockAudioAndSpeech();
       playTone("tap");
       state.hints--;
       updateHUD();
@@ -868,7 +921,7 @@
         : state.learnedWords.map(item => `
             <div class="flex items-center justify-between bg-slate-900/70 border border-slate-700/50 rounded-xl px-3 py-2">
               <div class="text-right"><div class="font-en text-sm font-extrabold text-white">${item.word}</div><div class="text-xs text-slate-300">${item.meaning}</div></div>
-              <button type="button" onclick="speakWord('${item.word}')" class="w-8 h-8 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-sm hover:bg-sky-500/30 transition">🔊</button>
+              <button type="button" onclick="unlockAudioAndSpeech(); speakWord('${item.word}')" class="w-8 h-8 rounded-full bg-sky-500/20 text-sky-300 flex items-center justify-center text-sm hover:bg-sky-500/30 transition">🔊</button>
             </div>`).join("");
       showScreen("screen-gameover");
     }
