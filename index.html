@@ -249,6 +249,7 @@
           <span id="fb-word" class="font-en text-2xl font-black text-white tracking-wider">APPLE</span>
           <button id="btn-speak-fb" type="button" aria-label="اسمع النطق" class="w-9 h-9 rounded-full bg-sky-500/20 border border-sky-400/40 text-sky-300 flex items-center justify-center hover:bg-sky-500/30 transition">🔊</button>
         </div>
+        <p id="tts-status" class="text-[11px] text-slate-400 mt-1 h-4"></p>
         <p id="fb-meaning" class="text-sm font-bold text-slate-300 mt-0.5">تفاحة</p>
         <div class="bg-slate-900/70 rounded-2xl p-3 mt-3 text-right border border-slate-700/60">
           <p class="text-[11px] text-sky-400 font-bold mb-1">مثال:</p>
@@ -503,6 +504,7 @@
       modalSuccess: document.getElementById("modal-success"),
       fbTitle: document.getElementById("fb-title"),
       fbWord: document.getElementById("fb-word"),
+      ttsStatus: document.getElementById("tts-status"),
       fbMeaning: document.getElementById("fb-meaning"),
       fbExampleEn: document.getElementById("fb-example-en"),
       fbExampleAr: document.getElementById("fb-example-ar"),
@@ -522,11 +524,30 @@
     let cachedVoices = [];
     let speechUnlocked = false;
     let fallbackAudio = null;
+    let ttsFallbackIndex = 0;
+    const ua = navigator.userAgent || "";
+    const isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+    const isMac = /Macintosh|Mac OS X/.test(ua) && !isIos;
+    const isAndroid = /Android/i.test(ua);
+    const isSafari = /Safari/i.test(ua) && !/Chrome|CriOS|Android/i.test(ua);
+    const isAppleBrowser = isIos || (isMac && isSafari);
+
+    function setTtsStatus(msg, isError = false) {
+      if (!el.ttsStatus) return;
+      el.ttsStatus.textContent = msg || "";
+      el.ttsStatus.className = `text-[11px] mt-1 h-4 ${isError ? "text-amber-300" : "text-sky-300"}`;
+    }
 
     function unlockAudioAndSpeech() {
       try {
         if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         if (audioCtx.state === "suspended") audioCtx.resume();
+        // تشغيل نبضة صامتة قصيرة لفتح قناة الصوت على iOS Safari
+        const buffer = audioCtx.createBuffer(1, 1, 22050);
+        const src = audioCtx.createBufferSource();
+        src.buffer = buffer;
+        src.connect(audioCtx.destination);
+        src.start(0);
       } catch (e) {}
 
       if ("speechSynthesis" in window && !speechUnlocked) {
@@ -866,26 +887,56 @@
     function playFallbackTts(text) {
       try {
         const clean = encodeURIComponent(text.toLowerCase());
-        const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${clean}&tl=en&client=tw-ob`;
-        if (!fallbackAudio) {
-          fallbackAudio = new Audio();
-        }
-        fallbackAudio.pause();
-        fallbackAudio.src = url;
-        fallbackAudio.playbackRate = 0.95;
-        const p = fallbackAudio.play();
-        if (p && typeof p.catch === "function") {
-          p.catch(() => {});
-        }
-      } catch (e) {}
+        const sources = [
+          `https://api.streamelements.com/kappa/v2/speech?voice=Amy&text=${clean}`,
+          `https://translate.google.com/translate_tts?ie=UTF-8&q=${clean}&tl=en&client=tw-ob`
+        ];
+
+        const trySource = (idx) => {
+          if (idx >= sources.length) {
+            setTtsStatus("موبايلك قافل النطق — اضغط 🔊 أو ارفع صوت الوسائط", true);
+            return;
+          }
+          if (!fallbackAudio) {
+            fallbackAudio = new Audio();
+            fallbackAudio.preload = "auto";
+            fallbackAudio.playsInline = true;
+            fallbackAudio.setAttribute("playsinline", "");
+          }
+          fallbackAudio.pause();
+          fallbackAudio.src = sources[idx];
+          fallbackAudio.playbackRate = 0.95;
+
+          const playPromise = fallbackAudio.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.then(() => {
+              setTtsStatus("جاري النطق 🔊");
+            }).catch(() => {
+              trySource(idx + 1);
+            });
+          }
+        };
+
+        trySource(ttsFallbackIndex % sources.length);
+        ttsFallbackIndex++;
+      } catch (e) {
+        setTtsStatus("تعذر تشغيل الصوت على الجهاز", true);
+      }
     }
 
     function speakWord(text) {
       if (!state.soundEnabled || !text) return;
-      let usedNative = false;
+      setTtsStatus("");
 
-      try {
-        if ("speechSynthesis" in window) {
+      const hasSpeech = "speechSynthesis" in window;
+      const voicesNow = hasSpeech && window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const allVoices = voicesNow && voicesNow.length ? voicesNow : cachedVoices;
+      const hasEnglishVoice =
+        allVoices.some(v => /^en/i.test(v.lang)) ||
+        ((isAppleBrowser || isAndroid) && allVoices.length === 0);
+
+      if (hasSpeech && hasEnglishVoice) {
+        try {
           const synth = window.speechSynthesis;
           if (synth.paused) synth.resume();
 
@@ -893,35 +944,37 @@
           const voice = pickEnglishVoice();
           if (voice) utter.voice = voice;
           utter.lang = voice?.lang || "en-US";
-          utter.rate = 0.92;
+          utter.rate = isAppleBrowser ? 0.95 : 0.92;
           utter.pitch = 1;
           utter.volume = 1;
 
+          let finished = false;
+          utter.onstart = () => {
+            finished = true;
+            setTtsStatus("جاري النطق 🔊");
+          };
           utter.onerror = () => {
-            playFallbackTts(text);
+            if (!finished) playFallbackTts(text);
           };
 
           window.__lastUtterance = utter;
-          if (synth.speaking) {
-            synth.cancel();
-          }
+          // على سفاري (آيفون/ماك) نتجنب cancel() قبل speak() لأنها تمنع النطق أحياناً
+          if (!isAppleBrowser && synth.speaking) synth.cancel();
           synth.speak(utter);
-          usedNative = true;
 
-          // احتياط: لو الموبايل معندوش أصوات TTS مثبتة وفضل pending/silent
           setTimeout(() => {
-            const voicesNow = synth.getVoices ? synth.getVoices() : [];
-            if ((!voicesNow || voicesNow.length === 0) && !synth.speaking) {
+            if (!finished && !synth.speaking) {
               playFallbackTts(text);
             }
-          }, 250);
+          }, isAppleBrowser ? 650 : 450);
+          return;
+        } catch (e) {
+          playFallbackTts(text);
           return;
         }
-      } catch (e) {}
-
-      if (!usedNative) {
-        playFallbackTts(text);
       }
+
+      playFallbackTts(text);
     }
 
     function handleMistake(message) {
